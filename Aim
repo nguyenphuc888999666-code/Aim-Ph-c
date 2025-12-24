@@ -1,0 +1,116 @@
+local Players=game:GetService("Players")
+local RunService=game:GetService("RunService")
+local LocalPlayer=Players.LocalPlayer
+local Camera=workspace.CurrentCamera
+
+local AIM_ON=false
+local CONNECTION
+
+local ScreenGui=Instance.new("ScreenGui",game.CoreGui)
+ScreenGui.Name="ANONIX_HUB"
+
+local Main=Instance.new("Frame",ScreenGui)
+Main.Size=UDim2.fromScale(0.40,0.28)
+Main.Position=UDim2.fromScale(0.30,0.36)
+Main.BackgroundColor3=Color3.fromRGB(20,20,20)
+Main.BorderSizePixel=0
+Main.Active=true
+Main.Draggable=true
+Instance.new("UICorner",Main).CornerRadius=UDim.new(0,20)
+
+local Stroke=Instance.new("UIStroke",Main)
+Stroke.Thickness=4
+
+local Title=Instance.new("TextLabel",Main)
+Title.Size=UDim2.new(1,-60,0,46)
+Title.Position=UDim2.new(0,15,0,-2)
+Title.BackgroundTransparency=1
+Title.Text="Phúc ez⚡"
+Title.Font=Enum.Font.GothamBold
+Title.TextSize=24
+Title.TextXAlignment=Enum.TextXAlignment.Left
+
+local Close=Instance.new("TextButton",Main)
+Close.Size=UDim2.fromOffset(32,32)
+Close.Position=UDim2.new(1,-42,0,8)
+Close.Text="X"
+Close.Font=Enum.Font.GothamBold
+Close.TextSize=17
+Close.TextColor3=Color3.new(1,1,1)
+Close.BackgroundColor3=Color3.fromRGB(170,0,0)
+Close.BorderSizePixel=0
+Instance.new("UICorner",Close).CornerRadius=UDim.new(0,10)
+
+local Toggle=Instance.new("TextButton",Main)
+Toggle.Size=UDim2.fromOffset(145,46)
+Toggle.Position=UDim2.new(0.5,-72,0.62,-23)
+Toggle.Text="AIM OFF"
+Toggle.Font=Enum.Font.GothamBold
+Toggle.TextSize=17
+Toggle.TextColor3=Color3.new(1,1,1)
+Toggle.BackgroundColor3=Color3.fromRGB(60,60,60)
+Toggle.BorderSizePixel=0
+Instance.new("UICorner",Toggle).CornerRadius=UDim.new(0,15)
+
+task.spawn(function()
+	local h=0
+	while ScreenGui.Parent do
+		h=(h+0.003)%1
+		local c=Color3.fromHSV(h,1,1)
+		Stroke.Color=c
+		Title.TextColor3=c
+		task.wait()
+	end
+end)
+
+local function getNearest()
+	local c,d=nil,math.huge
+	for _,p in ipairs(Players:GetPlayers()) do
+		if p~=LocalPlayer and p.Character and p.Character:FindFirstChild("Head") then
+			local h=p.Character.Head
+			local v,o=Camera:WorldToViewportPoint(h.Position)
+			if o then
+				local m=(Vector2.new(v.X,v.Y)-Vector2.new(Camera.ViewportSize.X/2,Camera.ViewportSize.Y/2)).Magnitude
+				if m<d then
+					d=m
+					c=h
+				end
+			end
+		end
+	end
+	return c
+end
+
+local function startAim()
+	if CONNECTION then CONNECTION:Disconnect() end
+	CONNECTION=RunService.RenderStepped:Connect(function()
+		if not AIM_ON then return end
+		local t=getNearest()
+		if t then
+			Camera.CFrame=CFrame.new(Camera.CFrame.Position,t.Position)
+		end
+	end)
+end
+
+local function stopAim()
+	AIM_ON=false
+	if CONNECTION then CONNECTION:Disconnect() CONNECTION=nil end
+	Toggle.Text="AIM OFF"
+	Toggle.BackgroundColor3=Color3.fromRGB(60,60,60)
+end
+
+Toggle.MouseButton1Click:Connect(function()
+	AIM_ON=not AIM_ON
+	if AIM_ON then
+		Toggle.Text="AIM ON"
+		Toggle.BackgroundColor3=Color3.fromRGB(0,150,0)
+		startAim()
+	else
+		stopAim()
+	end
+end)
+
+Close.MouseButton1Click:Connect(function()
+	stopAim()
+	ScreenGui:Destroy()
+end)
